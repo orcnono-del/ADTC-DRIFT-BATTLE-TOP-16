@@ -1212,6 +1212,49 @@
     var slots = Array(16).fill(BYE);
     var byeCount = 0;
 
+    var fresh = freshRound();
+    fresh.pilotCount = rObj.pilotCount;
+    fresh.pilots = rObj.pilots;
+    fresh.stageFilter = rObj.stageFilter;
+
+    if (shuffled.length === 8) {
+      // 8 pilotes : placement direct dans les 4 battles du Top 8
+      fresh.draw = shuffled.slice(0, 8).concat(Array(8).fill(null));
+      for (var t8i = 0; t8i < 4; t8i++) {
+        fresh.main.t8[t8i].p1 = shuffled[t8i * 2] || null;
+        fresh.main.t8[t8i].p2 = shuffled[t8i * 2 + 1] || null;
+        fresh.main.t8[t8i].winner = null;
+        fresh.main.t8[t8i].omt = false;
+        fresh.main.t8[t8i].byeRun = false;
+      }
+      state.rounds[state.roundKey] = fresh;
+      save();
+      render();
+      toast("8 pilotes : placement direct en Top 8 !");
+      return;
+    }
+
+    if (shuffled.length < 8) {
+      // Moins de 8 pilotes : répartition directe en Top 8 avec BYE sur les places vides
+      var padded8 = shuffled.slice();
+      while (padded8.length < 8) padded8.push(BYE);
+      fresh.draw = padded8.concat(Array(8).fill(null));
+      for (var s8 = 0; s8 < 4; s8++) {
+        var pa = padded8[s8 * 2];
+        var pb = padded8[s8 * 2 + 1];
+        fresh.main.t8[s8].p1 = pa;
+        fresh.main.t8[s8].p2 = pb;
+        fresh.main.t8[s8].byeRun = (pa === BYE && pb !== BYE) || (pb === BYE && pa !== BYE);
+      }
+      state.rounds[state.roundKey] = fresh;
+      var actShort = curRound();
+      for (var z = 0; z < 4; z++) autoResolveBye(actShort, "main", "t8", z);
+      save();
+      render();
+      toast("Tirage Top 8 effectué (" + shuffled.length + " pilotes)");
+      return;
+    }
+
     if (shuffled.length === 12) {
       byeCount = 4;
       var byes = shuffled.slice(0, 4);
@@ -1238,10 +1281,6 @@
       }
     }
 
-    var fresh = freshRound();
-    fresh.pilotCount = rObj.pilotCount;
-    fresh.pilots = rObj.pilots;
-    fresh.stageFilter = rObj.stageFilter;
     fresh.draw = slots;
 
     for (var mIdx = 0; mIdx < 8; mIdx++) {
@@ -1271,6 +1310,12 @@
     var p3 = cleanDriver(rObj.main.fin[1] && rObj.main.fin[1].winner);
     var p4 = cleanDriver(matchLoser(rObj.main.fin[1]));
 
+    var sfLos0 = cleanDriver(matchLoser(rObj.main.t4[0]));
+    var sfLos1 = cleanDriver(matchLoser(rObj.main.t4[1]));
+    if (!p3 && sfLos0) p3 = sfLos0;
+    if (!p4 && sfLos1 && sfLos1 !== p3) p4 = sfLos1;
+    else if (!p4 && sfLos0 && sfLos0 !== p3) p4 = sfLos0;
+
     var lqWin0 = cleanDriver(rObj.losers.lq[0] && rObj.losers.lq[0].winner);
     var lqWin1 = cleanDriver(rObj.losers.lq[1] && rObj.losers.lq[1].winner);
     var lqWin2 = cleanDriver(rObj.losers.lq[2] && rObj.losers.lq[2].winner);
@@ -1290,13 +1335,19 @@
     var lqLos = [];
     for (var j = 0; j < 4; j++) lqLos.push(cleanDriver(matchLoser(rObj.losers.lq[j])));
 
-    var losersOrdered = [
-      lfWin, lfLos,
-      lsWin0, lsWin1, lsLos0, lsLos1,
-      lqWin0, lqWin1, lqWin2, lqWin3,
-      t8Los[0], t8Los[1], t8Los[2], t8Los[3],
-      lqLos[0], lqLos[1], lqLos[2], lqLos[3]
-    ];
+    var losersOrdered = startCount <= 8
+      ? [
+          lfWin, lfLos,
+          lsWin0, lsWin1, lsLos0, lsLos1,
+          t8Los[0], t8Los[1], t8Los[2], t8Los[3]
+        ]
+      : [
+          lfWin, lfLos,
+          lsWin0, lsWin1, lsLos0, lsLos1,
+          lqWin0, lqWin1, lqWin2, lqWin3,
+          t8Los[0], t8Los[1], t8Los[2], t8Los[3],
+          lqLos[0], lqLos[1], lqLos[2], lqLos[3]
+        ];
 
     var ordered = [p1, p2, p3, p4];
     var used = {};
@@ -1360,7 +1411,11 @@
     } else {
       var byes = Math.max(0, Math.min(4, 16 - rObj.pilotCount));
       pill.textContent = byes + " BYE • " + rObj.pilotCount + " pilotes";
+      if (rObj.pilotCount === 8) {
+      sumText.textContent = "8 pilotes : placement direct en Top 8 (4 battles), demi-finales Top 4, finale et classement 1er au 8e.";
+    } else {
       sumText.textContent = rObj.pilotCount + " pilotes : podium Top 16 et battle perdants classant jusqu'au " + rObj.pilotCount + "e.";
+    }
     }
   }
 
