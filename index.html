@@ -1337,20 +1337,42 @@
     var lqLos = [];
     for (var j = 0; j < 4; j++) lqLos.push(cleanDriver(matchLoser(rObj.losers.lq[j])));
 
-    var losersOrdered = startCount <= 8
-      ? [
-          lfWin, lfLos,
-          lsLos0, lsLos1,
-          lsWin0, lsWin1,
-          t8Los[0], t8Los[1], t8Los[2], t8Los[3]
-        ]
-      : [
-          lfWin, lfLos,
-          lsWin0, lsWin1, lsLos0, lsLos1,
-          lqWin0, lqWin1, lqWin2, lqWin3,
-          t8Los[0], t8Los[1], t8Los[2], t8Los[3],
-          lqLos[0], lqLos[1], lqLos[2], lqLos[3]
-        ];
+    // Places 5e et 6e : Finale Battle Perdants (lfWin = 5e, lfLos = 6e)
+    // Places 7e et 8e : Perdants des Demi-Finales Battle Perdants (lsLos0, lsLos1 = 7e / 8e)
+    // A partir de la 9e place : pilotes ayant perdu leurs battles sur le tableau battle perdants (lqLos en priorité, puis lsLos/t8Los/t16Los)
+    var t16Los = [];
+    for (var t16i = 0; t16i < 8; t16i++) {
+      var l16d = cleanDriver(matchLoser(rObj.main.t16[t16i]));
+      if (l16d) t16Los.push(l16d);
+    }
+
+    var losersBracketEliminated = [];
+    [lqLos[0], lqLos[1], lqLos[2], lqLos[3], lsLos0, lsLos1, lfLos].forEach(function(d) {
+      if (d && losersBracketEliminated.indexOf(d) === -1) {
+        losersBracketEliminated.push(d);
+      }
+    });
+
+    var losersOrdered = [
+      lfWin,        // 5e place
+      lfLos,        // 6e place
+      lsLos0,       // 7e place
+      lsLos1        // 8e place
+    ];
+
+    // A partir de la 9e place : classement par rapport aux pilotes qui perdent leurs battles sur le tableau battle perdants
+    losersBracketEliminated.forEach(function(d) {
+      if (d && losersOrdered.indexOf(d) === -1) {
+        losersOrdered.push(d);
+      }
+    });
+
+    // Complément éventuel avec les autres perdants (T8 / T16) si nécessaire
+    t8Los.concat(t16Los).forEach(function(d) {
+      if (d && losersOrdered.indexOf(d) === -1) {
+        losersOrdered.push(d);
+      }
+    });
 
     var ordered = [p1, p2, p3, p4];
     var used = {};
@@ -1555,9 +1577,9 @@
     document.getElementById("winTop2").textContent = "2e : " + (ranked[1] || "—");
     document.getElementById("winTop3").textContent = "3e : " + (ranked[2] || "—");
 
-    document.getElementById("winLoser1").textContent = "Gagnant Perdants (5e) : " + (ranked[4] || "—");
-    document.getElementById("winLoser2").textContent = "2e Perdants (6e) : " + (ranked[5] || "—");
-    document.getElementById("winLoser3").textContent = "3e Perdants (7e) : " + (ranked[6] || "—");
+    document.getElementById("winLoser1").textContent = "5e (Vainqueur Finale Perdants) : " + (ranked[4] || "—");
+    document.getElementById("winLoser2").textContent = "6e (Finaliste Perdants) : " + (ranked[5] || "—");
+    document.getElementById("winLoser3").textContent = "7e / 8e (Demi Perdants) : " + (ranked[6] || "—") + (ranked[7] ? " / " + ranked[7] : "");
   }
 
   function renderBrackets() {
@@ -1607,9 +1629,7 @@
     }
 
     document.getElementById("losersT8Summary").textContent =
-      maxRank <= 8
-        ? "Perdants du Top 8 : demi-finales perdants puis finale perdants (5e / 6e) et classement du 5e au " + maxRank + "e."
-        : "Perdants Top 8 & vainqueurs repêchage T16 (places 5e à " + maxRank + "e).";
+      "Finale Battle Perdants : 5e et 6e places • Demi-finales perdants : 7e et 8e places • Dès la 9e place : classé selon les perdants du tableau battle perdants.";
 
     var l8 = document.getElementById("losersT8List");
     l8.innerHTML = "";
