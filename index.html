@@ -753,11 +753,6 @@
     border: 1px solid rgba(34, 197, 94, 0.35);
   }
 </style>
-<link rel="manifest" href="manifest.json" />
-<link rel="apple-touch-icon" href="icon-192.png" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Drift Top 16" />
 </head>
 <body>
   <header class="app-header">
@@ -1314,12 +1309,22 @@
       }
     });
 
-    getActivePilots(rObj).forEach(function(nm) {
-      if (!used[nm] && ordered.length < startCount) {
-        ordered.push(nm);
-        used[nm] = true;
-      }
+    // Vérifier s'il y a au moins un résultat enregistré dans ce round
+    var hasAnyResult = Boolean(p1 || p2 || p3 || p4 || lfWin || lfLos || lsWin0 || lsWin1 || lsLos0 || lsLos1 || lqWin0 || lqWin1 || lqWin2 || lqWin3);
+    ["t16", "t8", "t4", "fin"].forEach(function(k) {
+      (rObj.main[k] || []).forEach(function(m) {
+        if (m && m.winner && m.winner !== BYE) hasAnyResult = true;
+      });
     });
+
+    if (hasAnyResult) {
+      getActivePilots(rObj).forEach(function(nm) {
+        if (!used[nm] && ordered.length < startCount) {
+          ordered.push(nm);
+          used[nm] = true;
+        }
+      });
+    }
 
     while (ordered.length < startCount) ordered.push(null);
     return ordered;
@@ -1724,9 +1729,21 @@
   document.getElementById("btnResetPilots").addEventListener("click", function() {
     var rk = ROUNDS.indexOf(state.roundKey) !== -1 ? state.roundKey : "r1";
     state.rounds[rk] = freshRound();
+    // Effacer aussi les votes juges associés à ce round
+    ["j1", "j2", "j3"].forEach(function(jg) {
+      if (judgeVotes[jg]) {
+        Object.keys(judgeVotes[jg]).forEach(function(mk) {
+          if (mk.indexOf(rk + ":") === 0) {
+            delete judgeVotes[jg][mk];
+          }
+        });
+      }
+    });
+    lastCloudHash = "";
+    saveJudgeVotes();
     save();
     render();
-    toast("Round réinitialisé");
+    toast("Round et résultats réinitialisés");
   });
 
   document.getElementById("btnHowInstall").addEventListener("click", function() {
@@ -2054,33 +2071,6 @@
   loadRoomConfig();
   setupBroadcast();
   broadcastNow();
-
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", function() {
-      navigator.serviceWorker.register("./sw.js").catch(function() {});
-    });
-  }
-
-  var deferredInstallPrompt = null;
-  window.addEventListener("beforeinstallprompt", function(e) {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    var btnInst = document.getElementById("btnHowInstall");
-    if (btnInst) btnInst.textContent = "INSTALLER L'APPLI";
-  });
-
-  var howBtn = document.getElementById("btnHowInstall");
-  if (howBtn) {
-    howBtn.addEventListener("click", function() {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        deferredInstallPrompt.userChoice.then(function() {
-          deferredInstallPrompt = null;
-        });
-      }
-    }, true);
-  }
-
   render();
 })();
 </script>

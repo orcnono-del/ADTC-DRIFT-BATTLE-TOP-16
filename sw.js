@@ -1,4 +1,4 @@
-const CACHE_NAME = "drift-top16-pwa-v15";
+const CACHE_NAME = "drift-top16-pwa-v17";
 const ASSETS = [
   "./",
   "./index.html",
