@@ -950,7 +950,7 @@
       losers: {
         lq: Array.from({ length: 4 }, makeMatch),
         ls: Array.from({ length: 2 }, makeMatch),
-        lf: Array.from({ length: 1 }, makeMatch)
+        lf: Array.from({ length: 2 }, makeMatch)
       }
     };
   }
@@ -1019,8 +1019,10 @@
             }
           });
           ["lq", "ls", "lf"].forEach(function(k) {
-            if (Array.isArray(src.losers && src.losers[k]) && src.losers[k].length === fr.losers[k].length) {
-              fr.losers[k] = src.losers[k];
+            if (Array.isArray(src.losers && src.losers[k])) {
+              for (var mi = 0; mi < fr.losers[k].length; mi++) {
+                if (src.losers[k][mi]) fr.losers[k][mi] = src.losers[k][mi];
+              }
             }
           });
           state.rounds[rk] = fr;
@@ -1101,6 +1103,10 @@
       var lfSlot = idx === 0 ? "p1" : "p2";
       rObj.losers.lf[0][lfSlot] = null;
       rObj.losers.lf[0].winner = null;
+      if (rObj.losers.lf[1]) {
+        rObj.losers.lf[1][lfSlot] = null;
+        rObj.losers.lf[1].winner = null;
+      }
     }
   }
 
@@ -1189,8 +1195,13 @@
       autoResolveBye(rObj, "losers", "ls", lsIdx);
     } else if (key === "ls") {
       var lfSlot = idx === 0 ? "p1" : "p2";
+      var lsLoser = matchLoser(m);
       rObj.losers.lf[0][lfSlot] = winnerName;
       autoResolveBye(rObj, "losers", "lf", 0);
+      if (rObj.losers.lf[1]) {
+        rObj.losers.lf[1][lfSlot] = lsLoser || BYE;
+        autoResolveBye(rObj, "losers", "lf", 1);
+      }
     }
 
     save();
@@ -1220,7 +1231,7 @@
     fresh.stageFilter = rObj.stageFilter;
 
     if (shuffled.length === 8) {
-      // 8 pilotes : placement direct dans les 4 battles du Top 8
+      // 8 pilotes : placement direct automatique dans les 4 battles du Top 8
       fresh.draw = shuffled.slice(0, 8).concat(Array(8).fill(null));
       for (var t8i = 0; t8i < 4; t8i++) {
         fresh.main.t8[t8i].p1 = shuffled[t8i * 2] || null;
@@ -1232,7 +1243,7 @@
       state.rounds[state.roundKey] = fresh;
       save();
       render();
-      toast("8 pilotes : placement direct en Top 8 !");
+      toast("8 pilotes : remplissage automatique Top 8 prêt !");
       return;
     }
 
@@ -1306,6 +1317,7 @@
   function computeRoundRanking(rObj) {
     var startCount = Math.max(4, Math.min(16, Number(rObj.pilotCount) || 16));
     var lf = rObj.losers.lf[0];
+    var lf78 = rObj.losers.lf[1];
 
     var p1 = cleanDriver(rObj.main.fin[0] && rObj.main.fin[0].winner);
     var p2 = cleanDriver(matchLoser(rObj.main.fin[0]));
@@ -1328,8 +1340,17 @@
     var lfWin  = cleanDriver(lf && lf.winner);
     var lfLos  = cleanDriver(matchLoser(lf));
 
+    var lf7Win = cleanDriver(lf78 && lf78.winner);
+    var lf8Los = cleanDriver(matchLoser(lf78));
+
     var lsLos0 = cleanDriver(matchLoser(rObj.losers.ls[0]));
     var lsLos1 = cleanDriver(matchLoser(rObj.losers.ls[1]));
+
+    // Repli automatique si les finales 5/6 ou 7/8 ne sont pas encore jouees
+    var rank5 = lfWin || lsWin0;
+    var rank6 = lfLos || (rank5 === lsWin0 ? lsWin1 : lsWin0);
+    var rank7 = lf7Win || lsLos0;
+    var rank8 = lf8Los || (rank7 === lsLos0 ? lsLos1 : lsLos0);
 
     var t8Los = [];
     for (var i = 0; i < 4; i++) t8Los.push(cleanDriver(matchLoser(rObj.main.t8[i])));
@@ -1337,9 +1358,9 @@
     var lqLos = [];
     for (var j = 0; j < 4; j++) lqLos.push(cleanDriver(matchLoser(rObj.losers.lq[j])));
 
-    // Places 5e et 6e : Finale Battle Perdants (lfWin = 5e, lfLos = 6e)
-    // Places 7e et 8e : Perdants des Demi-Finales Battle Perdants (lsLos0, lsLos1 = 7e / 8e)
-    // A partir de la 9e place : pilotes ayant perdu leurs battles sur le tableau battle perdants (lqLos en priorité, puis lsLos/t8Los/t16Los)
+    // Places 5e et 6e : Finale Battle Perdants (rank5, rank6)
+    // Places 7e et 8e : Petite Finale Battle Perdants (rank7, rank8)
+    // A partir de la 9e place : pilotes ayant perdu leurs battles sur le tableau battle perdants
     var t16Los = [];
     for (var t16i = 0; t16i < 8; t16i++) {
       var l16d = cleanDriver(matchLoser(rObj.main.t16[t16i]));
@@ -1347,17 +1368,17 @@
     }
 
     var losersBracketEliminated = [];
-    [lqLos[0], lqLos[1], lqLos[2], lqLos[3], lsLos0, lsLos1, lfLos].forEach(function(d) {
+    [lqLos[0], lqLos[1], lqLos[2], lqLos[3], lsLos0, lsLos1, lfLos, lf8Los].forEach(function(d) {
       if (d && losersBracketEliminated.indexOf(d) === -1) {
         losersBracketEliminated.push(d);
       }
     });
 
     var losersOrdered = [
-      lfWin,        // 5e place
-      lfLos,        // 6e place
-      lsLos0,       // 7e place
-      lsLos1        // 8e place
+      rank5,        // 5e place
+      rank6,        // 6e place
+      rank7,        // 7e place
+      rank8         // 8e place
     ];
 
     // A partir de la 9e place : classement par rapport aux pilotes qui perdent leurs battles sur le tableau battle perdants
@@ -1577,9 +1598,9 @@
     document.getElementById("winTop2").textContent = "2e : " + (ranked[1] || "—");
     document.getElementById("winTop3").textContent = "3e : " + (ranked[2] || "—");
 
-    document.getElementById("winLoser1").textContent = "5e (Vainqueur Finale Perdants) : " + (ranked[4] || "—");
-    document.getElementById("winLoser2").textContent = "6e (Finaliste Perdants) : " + (ranked[5] || "—");
-    document.getElementById("winLoser3").textContent = "7e / 8e (Demi Perdants) : " + (ranked[6] || "—") + (ranked[7] ? " / " + ranked[7] : "");
+    document.getElementById("winLoser1").textContent = "5e (Vainqueur Finale 5/6) : " + (ranked[4] || "—");
+    document.getElementById("winLoser2").textContent = "6e (Finaliste 5/6) : " + (ranked[5] || "—");
+    document.getElementById("winLoser3").textContent = "7e / 8e (Finale 7/8) : " + (ranked[6] || "—") + (ranked[7] ? " / " + ranked[7] : "");
   }
 
   function renderBrackets() {
@@ -1629,14 +1650,30 @@
     }
 
     document.getElementById("losersT8Summary").textContent =
-      "Finale Battle Perdants : 5e et 6e places • Demi-finales perdants : 7e et 8e places • Dès la 9e place : classé selon les perdants du tableau battle perdants.";
+      "TOP 4 Perdants (Demi-finales) → puis Finale 5e / 6e place et Finale 7e / 8e place • Dès la 9e place : classé selon les perdants du tableau battle perdants.";
 
     var l8 = document.getElementById("losersT8List");
     l8.innerHTML = "";
+    var top4Title = document.createElement("div");
+    top4Title.className = "card-heading";
+    top4Title.style.margin = "6px 0 8px 0";
+    top4Title.style.fontSize = "0.82rem";
+    top4Title.textContent = "🏁 TOP 4 PERDANTS (DEMI-FINALES)";
+    l8.appendChild(top4Title);
+
     for (var s = 0; s < 2; s++) {
-      l8.appendChild(buildMatchElement(rObj, "losers", "ls", s, "Battle Perdants T8 / Demi #" + (s + 1)));
+      l8.appendChild(buildMatchElement(rObj, "losers", "ls", s, "Top 4 Perdants — Demi #" + (s + 1) + " (Gagnant → Finale 5e/6e • Perdant → Finale 7e/8e)"));
     }
-    l8.appendChild(buildMatchElement(rObj, "losers", "lf", 0, "🔥 Finale Battle Perdants (5e / 6e)"));
+
+    var finalsTitle = document.createElement("div");
+    finalsTitle.className = "card-heading";
+    finalsTitle.style.margin = "12px 0 8px 0";
+    finalsTitle.style.fontSize = "0.82rem";
+    finalsTitle.textContent = "🏆 FINALES DE CLASSEMENT (5e/6e & 7e/8e)";
+    l8.appendChild(finalsTitle);
+
+    l8.appendChild(buildMatchElement(rObj, "losers", "lf", 0, "🔥 Finale 5e / 6e place"));
+    l8.appendChild(buildMatchElement(rObj, "losers", "lf", 1, "⚡ Finale 7e / 8e place"));
 
     var ranked = computeRoundRanking(rObj);
     if (ranked.length > 4) {
