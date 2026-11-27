@@ -766,7 +766,7 @@
   <main class="container">
     <div class="sync-bar" id="autoSyncBar">
       <div class="judge-top" style="margin-bottom:4px;">
-        <div class="card-heading" style="font-size:0.82rem;">⚡ SYNCHRO AUTO MULTI-TÉLÉPHONES</div>
+        <div class="card-heading" style="font-size:0.82rem;">⚡ DÉCISION UNIQUE SYNCHRONISÉE (MULTI-TÉLÉPHONES)</div>
         <span class="live-badge" id="autoSyncStatus">AUTO ACTIF (Broadcast + URL)</span>
       </div>
       <div class="sync-row">
@@ -1132,6 +1132,7 @@
     clearMainDownstream(rObj, key, idx);
     m.winner = winnerName;
     m.omt = false;
+
     var los = matchLoser(m);
 
     if (key === "t16") {
@@ -1179,6 +1180,7 @@
     clearLosersDownstream(rObj, key, idx);
     m.winner = winnerName;
     m.omt = false;
+
 
     if (key === "lq") {
       var lsIdx = Math.floor(idx / 2);
@@ -1338,7 +1340,8 @@
     var losersOrdered = startCount <= 8
       ? [
           lfWin, lfLos,
-          lsWin0, lsWin1, lsLos0, lsLos1,
+          lsLos0, lsLos1,
+          lsWin0, lsWin1,
           t8Los[0], t8Los[1], t8Los[2], t8Los[3]
         ]
       : [
@@ -1360,7 +1363,6 @@
       }
     });
 
-    // Vérifier s'il y a au moins un résultat enregistré dans ce round
     var hasAnyResult = Boolean(p1 || p2 || p3 || p4 || lfWin || lfLos || lsWin0 || lsWin1 || lsLos0 || lsLos1 || lqWin0 || lqWin1 || lqWin2 || lqWin3);
     ["t16", "t8", "t4", "fin"].forEach(function(k) {
       (rObj.main[k] || []).forEach(function(m) {
@@ -1605,7 +1607,9 @@
     }
 
     document.getElementById("losersT8Summary").textContent =
-      "Perdants Top 8 & vainqueurs repêchage T16 (places 5e à " + maxRank + "e).";
+      maxRank <= 8
+        ? "Perdants du Top 8 : demi-finales perdants puis finale perdants (5e / 6e) et classement du 5e au " + maxRank + "e."
+        : "Perdants Top 8 & vainqueurs repêchage T16 (places 5e à " + maxRank + "e).";
 
     var l8 = document.getElementById("losersT8List");
     l8.innerHTML = "";
@@ -1888,47 +1892,7 @@
     }
   }
 
-  var origBuildMatch = buildMatchElement;
-  buildMatchElement = function(rObj, side, key, idx, label) {
-    var card = origBuildMatch(rObj, side, key, idx, label);
-    var m = rObj[side][key][idx];
-    var ready = Boolean(m && m.p1 && m.p2 && m.p1 !== BYE && m.p2 !== BYE);
-    if (!ready) return card;
 
-    var mk = matchKey(side, key, idx);
-    var vRow = document.createElement("div");
-    vRow.className = "vote-row";
-
-    var activeVoter = currentJudge === "consensus" ? "j1" : currentJudge;
-    var lbl = document.createElement("span");
-    lbl.style.fontSize = "0.7rem";
-    lbl.style.color = "var(--muted)";
-    lbl.textContent = "Vote (" + activeVoter.toUpperCase() + ") :";
-    vRow.appendChild(lbl);
-
-    [m.p1, m.p2].forEach(function(pilot) {
-      var vb = document.createElement("button");
-      vb.type = "button";
-      var myVote = judgeVotes[activeVoter] && judgeVotes[activeVoter][mk];
-      vb.className = "vote-btn" + (myVote === pilot ? " picked" : "");
-      var c1 = (judgeVotes.j1 && judgeVotes.j1[mk] === pilot) ? 1 : 0;
-      var c2 = (judgeVotes.j2 && judgeVotes.j2[mk] === pilot) ? 1 : 0;
-      var c3 = (judgeVotes.j3 && judgeVotes.j3[mk] === pilot) ? 1 : 0;
-      vb.textContent = pilot + " (" + (c1 + c2 + c3) + "/3)";
-      vb.addEventListener("click", function() {
-        if (!judgeVotes[activeVoter]) judgeVotes[activeVoter] = {};
-        judgeVotes[activeVoter][mk] = pilot;
-        saveJudgeVotes();
-        applyMajorityIfReady(rObj, side, key, idx);
-        save();
-        render();
-      });
-      vRow.appendChild(vb);
-    });
-
-    card.appendChild(vRow);
-    return card;
-  };
 
   document.querySelectorAll("#judgeSelectorPills .judge-pill").forEach(function(jp) {
     jp.addEventListener("click", function() {
