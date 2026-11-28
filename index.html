@@ -1610,10 +1610,7 @@
       btn.classList.toggle("active", btn.getAttribute("data-round") === state.roundKey);
     });
 
-    var validTabs = ["pilotes", "top16", "perdants_t16", "perdants_t8", "classement"];
-    if (validTabs.indexOf(state.activeTab) === -1) state.activeTab = "pilotes";
     var effectiveTab = (state.roundKey === "champ") ? "classement" : state.activeTab;
-
     document.querySelectorAll("#bottomNav .nav-item").forEach(function(btn) {
       btn.classList.toggle("active", btn.getAttribute("data-tab") === effectiveTab);
     });
