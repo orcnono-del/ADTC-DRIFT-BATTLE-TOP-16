@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#090c10" />
+<title>Drift Battle Top 16 Manager PWA — Championnat 6 Rounds</title>
+<style>
+  :root {
+    --bg: #090c10;
+    --surface: #11161d;
+    --surface-2: #171e28;
+    --border: #252f3d;
+    --text: #f3f6fa;
+    --muted: #8b97a8;
+    --lime: #c8f31d;
+    --lime-ink: #0c1202;
+    --orange: #f97316;
+    --orange-dark: #c2410c;
+    --cyan: #22d3ee;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+    --gold: #facc15;
+    --silver: #cbd5e1;
+    --bronze: #d97706;
+    --nav-h: 68px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    padding-bottom: calc(var(--nav-h) + 28px);
+  }
+
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(17, 22, 29, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .mini-btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mini-btn.lime {
+    background: var(--lime);
+    color: var(--lime-ink);
+    border-color: var(--lime);
+    font-weight: 700;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+
+  .rounds-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+  }
+  .rounds-strip::-webkit-scrollbar { display: none; }
+
+  .round-pill {
+    flex: 0 0 auto;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .round-pill.active {
+    background: var(--surface-2);
+    color: var(--lime);
+    border-color: var(--lime);
+  }
+
+  .round-pill.champ-pill.active {
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .card-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .icon-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--lime);
+    color: var(--lime-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .status-pill {
+    background: rgba(34, 211, 238, 0.12);
+    color: var(--cyan);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .count-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .count-btn {
+    height: 44px;
+    border-radius: 11px;
+    background: var(--surface-2);
+    color: #d4dde8;
+    border: 1px solid var(--border);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .count-btn.active {
+    background: var(--lime);
+    color: var(--lime-ink);
+    border-color: var(--lime);
+    font-weight: 800;
+  }
+
+  .mode-summary {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.45;
+    margin-bottom: 14px;
+  }
+
+  .action-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .sec-btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 10px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .draw-cta {
+    width: 100%;
+    background: linear-gradient(90deg, var(--orange), #ea580c);
+    color: #ffffff;
+    border: none;
+    border-radius: 16px;
+    padding: 17px 18px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(249, 115, 22, 0.25);
+  }
+
+  .grid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 2px;
+  }
+
+  .grid-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .grid-counter {
+    background: var(--surface-2);
+    color: var(--lime);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  .pilot-slot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .slot-num {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-weight: 800;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .slot-inputs {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .slot-input {
+    width: 100%;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+  }
+
+  .slot-input.sub {
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+  }
+
+  .slot-input:focus {
+    outline: none;
+    border-color: var(--lime);
+  }
+
+  .match-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+
+  .match-card.omt {
+    border-color: var(--amber);
+  }
+
+  .match-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .omt-chip {
+    background: rgba(245, 158, 11, 0.14);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .omt-chip.active {
+    background: var(--amber);
+    color: #181000;
+  }
+
+  .pick-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pick-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .pick-btn.win {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: var(--green);
+    color: #dcfce7;
+    font-weight: 800;
+  }
+
+  .tag-win {
+    background: var(--green);
+    color: #052e16;
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: 0.68rem;
+    font-weight: 900;
+  }
+
+  .tag-bye {
+    background: rgba(34, 211, 238, 0.18);
+    color: var(--cyan);
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: 0.68rem;
+    font-weight: 900;
+  }
+
+  .stage-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    margin-bottom: 12px;
+    padding-bottom: 2px;
+  }
+
+  .stage-chip {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .stage-chip.active {
+    background: rgba(200, 243, 29, 0.15);
+    color: var(--lime);
+    border-color: var(--lime);
+  }
+
+  .winners-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .winners-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .winner-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .winner-box-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .winner-line {
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 3px 0;
+    color: var(--text);
+  }
+
+  .winner-line.gold { color: var(--gold); }
+  .winner-line.silver { color: var(--silver); }
+  .winner-line.bronze { color: var(--bronze); }
+  .winner-line.lime { color: var(--lime); }
+
+  .rank-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .rank-pos {
+    font-weight: 800;
+    color: var(--lime);
+    min-width: 44px;
+  }
+
+  .rank-name {
+    flex: 1;
+    font-weight: 700;
+  }
+
+  .rank-sub {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .rank-pts {
+    font-weight: 800;
+    color: var(--cyan);
+  }
+
+  .pts-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .pts-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 8px;
+  }
+
+  .pts-box label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  .pts-box input {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 6px;
+    font-weight: 700;
+    font-size: 0.84rem;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: calc(var(--nav-h) + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid var(--lime);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    z-index: 60;
+    display: none;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--nav-h);
+    background: rgba(13, 17, 23, 0.98);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 40;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .nav-item {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 4px 2px;
+  }
+
+  .nav-item svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .nav-item.active {
+    color: var(--lime);
+  }
+</style>
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="brand-title">Drift Battle Top 16 Manager PWA</h1>
+    <div class="header-actions">
+      <button type="button" class="mini-btn lime" id="btnDownloadSelf">⬇ HTML</button>
+      <button type="button" class="mini-btn" id="btnCopySummary">📋 Copier</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="rounds-strip" id="roundsStrip">
+      <button type="button" class="round-pill active" data-round="r1">Round 1</button>
+      <button type="button" class="round-pill" data-round="r2">Round 2</button>
+      <button type="button" class="round-pill" data-round="r3">Round 3</button>
+      <button type="button" class="round-pill" data-round="r4">Round 4</button>
+      <button type="button" class="round-pill" data-round="r5">Round 5</button>
+      <button type="button" class="round-pill" data-round="r6">Round 6</button>
+      <button type="button" class="round-pill champ-pill" data-round="champ">🏆 Général</button>
+    </div>
+
+    <!-- TAB 1: PILOTES -->
+    <section id="tabPilotes">
+      <div class="card">
+        <div class="card-top">
+          <div class="card-heading">
+            <span class="icon-badge">◔</span>
+            <span>NOMBRE DE PILOTES</span>
+          </div>
+          <span class="status-pill" id="byeStatusPill">0 BYE • Complet</span>
+        </div>
+
+        <div class="count-grid" id="countGrid"></div>
+
+        <div class="mode-summary" id="modeSummaryText">
+          16 pilotes : 8 battles complets au Top 16, classement intégral du 1er au 16e.
+        </div>
+
+        <div class="action-pair">
+          <button type="button" class="sec-btn" id="btnDemoPilots">✦ Pilotes Démo</button>
+          <button type="button" class="sec-btn" id="btnResetPilots">↺ Réinitialiser</button>
+        </div>
+      </div>
+
+      <button type="button" class="draw-cta" id="btnLaunchDraw">⇄ LANCER LE TIRAGE AU SORT</button>
+
+      <div class="grid-header">
+        <span class="grid-title">GRILLE DES ENGAGÉS</span>
+        <span class="grid-counter" id="engagedCounter">0 / 16</span>
+      </div>
+
+      <div id="pilotsSlotsList"></div>
+    </section>
+
+    <!-- TAB 2: TOP 16 -->
+    <section id="tabTop16" style="display:none;">
+      <div class="winners-banner" id="top16WinnersCard">
+        <div class="card-heading">🏆 GAGNANTS FINAUX TOP 16 &amp; BATTLE PERDANTS</div>
+        <div class="winners-grid">
+          <div class="winner-box">
+            <div class="winner-box-title">Podium Final Top 16</div>
+            <div class="winner-line gold" id="winTop1">1er : —</div>
+            <div class="winner-line silver" id="winTop2">2e : —</div>
+            <div class="winner-line bronze" id="winTop3">3e : —</div>
+          </div>
+          <div class="winner-box">
+            <div class="winner-box-title">Gagnants Battle Perdants</div>
+            <div class="winner-line lime" id="winLoser1">1er Perdants (5e) : —</div>
+            <div class="winner-line" id="winLoser2">2e Perdants (6e) : —</div>
+            <div class="winner-line" id="winLoser3">3e Perdants (7e) : —</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-bar" id="mainStageBar">
+        <button type="button" class="stage-chip active" data-stage="all">Tout</button>
+        <button type="button" class="stage-chip" data-stage="t16">Top 16</button>
+        <button type="button" class="stage-chip" data-stage="t8">Top 8</button>
+        <button type="button" class="stage-chip" data-stage="t4">Top 4</button>
+        <button type="button" class="stage-chip" data-stage="fin">Finale</button>
+      </div>
+      <div id="mainBracketList"></div>
+    </section>
+
+    <!-- TAB 3: PERDANTS T16 -->
+    <section id="tabPerdantsT16" style="display:none;">
+      <div class="card">
+        <div class="card-heading" style="margin-bottom:8px;">🔥 BATTLE PERDANTS (PERDANTS T16 &amp; T8)</div>
+        <div class="mode-summary" id="losersT16Summary"></div>
+        <div id="losersT16List"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PERDANTS T8 -->
+    <section id="tabPerdantsT8" style="display:none;">
+      <div class="card">
+        <div class="card-heading" style="margin-bottom:8px;">⚡ TABLEAU PERDANTS T8 &amp; CLASSEMENT 5e → 16e</div>
+        <div class="mode-summary" id="losersT8Summary"></div>
+        <div id="losersT8List"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CLASSEMENT -->
+    <section id="tabClassement" style="display:none;">
+      <div class="card" id="roundRankingCard">
+        <div class="card-top">
+          <div class="card-heading" id="roundRankingTitle">📊 CLASSEMENT DU ROUND</div>
+          <span class="status-pill" id="championPill">Champion : —</span>
+        </div>
+        <div id="roundRankingList"></div>
+      </div>
+
+      <div class="card" id="generalStandingsCard" style="display:none;">
+        <div class="card-top">
+          <div class="card-heading">🏆 CLASSEMENT GÉNÉRAL (6 ROUNDS)</div>
+          <button type="button" class="mini-btn" id="btnResetPts">↺ Barème</button>
+        </div>
+        <div class="pts-grid" id="ptsConfigGrid"></div>
+        <div id="generalStandingsList" style="margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toastBox"></div>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button type="button" class="nav-item active" data-tab="pilotes">
+      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>PILOTES</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="top16">
+      <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5m-7 5v-2.5a2.5 2.5 0 0 1 2.5-2.5h9a2.5 2.5 0 0 1 2.5 2.5V17"/></svg>
+      <span>TOP 16</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="perdants_t16">
+      <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+      <span>PERDANTS T16</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="perdants_t8">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5V12m0 0-4.8 4M12 12l4.8 4"/></svg>
+      <span>PERDANTS T8</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="classement">
+      <svg viewBox="0 0 24 24"><rect x="3" y="12" width="5" height="9" rx="1"/><rect x="9.5" y="6" width="5" height="15" rx="1"/><rect x="16" y="10" width="5" height="11" rx="1"/></svg>
+      <span>CLASSEMENT</span>
+    </button>
+  </nav>
+
+<script>
+(function() {
+  var STORAGE_KEY = "drift_top16_pwa_v13";
+  var BYE = "BYE";
+  var ROUNDS = ["r1", "r2", "r3", "r4", "r5", "r6"];
+  var DEFAULT_PTS = [30, 28, 26, 24, 20, 18, 16, 14, 12, 10, 8, 6, 5, 4, 3, 2];
+
+  function makeMatch() {
+    return { p1: null, p2: null, winner: null, omt: false, byeRun: false };
+  }
+
+  function freshRound() {
+    return {
+      pilotCount: 16,
+      pilots: Array.from({ length: 16 }, function(_, i) {
+        return { name: "", car: "" };
+      }),
+      draw: Array(16).fill(null),
+      stageFilter: "all",
+      main: {
+        t16: Array.from({ length: 8 }, makeMatch),
+        t8:  Array.from({ length: 4 }, makeMatch),
+        t4:  Array.from({ length: 2 }, makeMatch),
+        fin: Array.from({ length: 2 }, makeMatch)
+      },
+      losers: {
+        lq: Array.from({ length: 4 }, makeMatch),
+        ls: Array.from({ length: 2 }, makeMatch),
+        lf: Array.from({ length: 2 }, makeMatch)
+      }
+    };
+  }
+
+  function freshState() {
+    var obj = {
+      roundKey: "r1",
+      activeTab: "pilotes",
+      points: DEFAULT_PTS.slice(),
+      rounds: {}
+    };
+    ROUNDS.forEach(function(rk) {
+      obj.rounds[rk] = freshRound();
+    });
+    return obj;
+  }
+
+  var state = freshState();
+
+  function toast(msg) {
+    var box = document.getElementById("toastBox");
+    if (!box) return;
+    box.textContent = msg;
+    box.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function() {
+      box.style.display = "none";
+    }, 2400);
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.rounds) return;
+      state.roundKey = parsed.roundKey || "r1";
+      state.activeTab = parsed.activeTab || "pilotes";
+      if (Array.isArray(parsed.points) && parsed.points.length === 16) {
+        state.points = parsed.points.map(function(n) { return Number(n) || 0; });
+      }
+      ROUNDS.forEach(function(rk) {
+        if (parsed.rounds[rk]) {
+          var fr = freshRound();
+          var src = parsed.rounds[rk];
+          fr.pilotCount = Math.max(4, Math.min(16, Number(src.pilotCount) || 16));
+          if (Array.isArray(src.pilots)) {
+            for (var i = 0; i < 16; i++) {
+              if (src.pilots[i]) {
+                fr.pilots[i] = {
+                  name: String(src.pilots[i].name || ""),
+                  car: String(src.pilots[i].car || "")
+                };
+              }
+            }
+          }
+          fr.draw = Array.isArray(src.draw) && src.draw.length === 16 ? src.draw : fr.draw;
+          fr.stageFilter = src.stageFilter || "all";
+          ["t16", "t8", "t4", "fin"].forEach(function(k) {
+            if (Array.isArray(src.main && src.main[k]) && src.main[k].length === fr.main[k].length) {
+              fr.main[k] = src.main[k];
+            }
+          });
+          ["lq", "ls", "lf"].forEach(function(k) {
+            if (Array.isArray(src.losers && src.losers[k])) {
+              if (src.losers[k].length === fr.losers[k].length) {
+                fr.losers[k] = src.losers[k];
+              } else if (k === "lf" && src.losers[k].length === 1) {
+                fr.losers.lf[0] = src.losers.lf[0];
+                fr.losers.lf[1] = makeMatch();
+              }
+            }
+          });
+          state.rounds[rk] = fr;
+        }
+      });
+    } catch (e) {}
+  }
+
+  function curRound() {
+    return state.rounds[ROUNDS.indexOf(state.roundKey) !== -1 ? state.roundKey : "r1"];
+  }
+
+  function shuffle(arr) {
+    var copy = arr.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function matchLoser(m) {
+    if (!m || !m.winner) return null;
+    if (m.winner === m.p1) return m.p2;
+    if (m.winner === m.p2) return m.p1;
+    return null;
+  }
+
+  function cleanDriver(d) {
+    if (!d || d === BYE) return null;
+    return d;
+  }
+
+  function clearMainDownstream(rObj, key, idx) {
+    if (key === "t16") {
+      var t8Idx = Math.floor(idx / 2);
+      var t8Slot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.main.t8[t8Idx][t8Slot] = null;
+      rObj.main.t8[t8Idx].winner = null;
+      clearMainDownstream(rObj, "t8", t8Idx);
+
+      var lqIdx = Math.floor(idx / 2);
+      var lqSlot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.losers.lq[lqIdx][lqSlot] = null;
+      rObj.losers.lq[lqIdx].winner = null;
+      clearLosersDownstream(rObj, "lq", lqIdx);
+    } else if (key === "t8") {
+      var t4Idx = Math.floor(idx / 2);
+      var t4Slot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.main.t4[t4Idx][t4Slot] = null;
+      rObj.main.t4[t4Idx].winner = null;
+      clearMainDownstream(rObj, "t4", t4Idx);
+
+      var lsSlot = idx % 2 === 0 ? "p1" : "p2";
+      var lsMatchIdx = idx < 2 ? 0 : 1;
+      rObj.losers.ls[lsMatchIdx][lsSlot] = null;
+      rObj.losers.ls[lsMatchIdx].winner = null;
+      clearLosersDownstream(rObj, "ls", lsMatchIdx);
+    } else if (key === "t4") {
+      var fSlot = idx === 0 ? "p1" : "p2";
+      rObj.main.fin[0][fSlot] = null;
+      rObj.main.fin[0].winner = null;
+      rObj.main.fin[1][fSlot] = null;
+      rObj.main.fin[1].winner = null;
+    }
+  }
+
+  function clearLosersDownstream(rObj, key, idx) {
+    if (key === "lq") {
+      var lsIdx = Math.floor(idx / 2);
+      var lsSlot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.losers.ls[lsIdx][lsSlot] = null;
+      rObj.losers.ls[lsIdx].winner = null;
+      clearLosersDownstream(rObj, "ls", lsIdx);
+    } else if (key === "ls") {
+      var lfSlot = idx === 0 ? "p1" : "p2";
+      rObj.losers.lf[0][lfSlot] = null;
+      rObj.losers.lf[0].winner = null;
+      if (rObj.losers.lf[1]) {
+        rObj.losers.lf[1][lfSlot] = null;
+        rObj.losers.lf[1].winner = null;
+      }
+    }
+  }
+
+  function autoResolveBye(rObj, side, key, idx) {
+    var m = rObj[side][key][idx];
+    if (!m || !m.p1 || !m.p2 || m.winner) return;
+    if (m.p1 === BYE && m.p2 !== BYE) {
+      if (side === "main") setMainWin(rObj, key, idx, m.p2, true);
+      else setLoserWin(rObj, key, idx, m.p2, true);
+    } else if (m.p2 === BYE && m.p1 !== BYE) {
+      if (side === "main") setMainWin(rObj, key, idx, m.p1, true);
+      else setLoserWin(rObj, key, idx, m.p1, true);
+    } else if (m.p1 === BYE && m.p2 === BYE) {
+      if (side === "main") setMainWin(rObj, key, idx, BYE, true);
+      else setLoserWin(rObj, key, idx, BYE, true);
+    }
+  }
+
+  function setMainWin(rObj, key, idx, winnerName, silent) {
+    var m = rObj.main[key][idx];
+    if (!m || !winnerName) return;
+    if (m.winner === winnerName && !silent) {
+      m.winner = null;
+      clearMainDownstream(rObj, key, idx);
+      save();
+      render();
+      return;
+    }
+    clearMainDownstream(rObj, key, idx);
+    m.winner = winnerName;
+    m.omt = false;
+
+    var los = matchLoser(m);
+
+    if (key === "t16") {
+      var t8Idx = Math.floor(idx / 2);
+      var t8Slot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.main.t8[t8Idx][t8Slot] = winnerName;
+      autoResolveBye(rObj, "main", "t8", t8Idx);
+
+      var lqIdx = Math.floor(idx / 2);
+      var lqSlot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.losers.lq[lqIdx][lqSlot] = los || BYE;
+      autoResolveBye(rObj, "losers", "lq", lqIdx);
+    } else if (key === "t8") {
+      var t4Idx = Math.floor(idx / 2);
+      var t4Slot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.main.t4[t4Idx][t4Slot] = winnerName;
+      autoResolveBye(rObj, "main", "t4", t4Idx);
+
+      var lsMatchIdx = idx < 2 ? 0 : 1;
+      var lsSlot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.losers.ls[lsMatchIdx][lsSlot] = los || BYE;
+      autoResolveBye(rObj, "losers", "ls", lsMatchIdx);
+    } else if (key === "t4") {
+      var fSlot = idx === 0 ? "p1" : "p2";
+      rObj.main.fin[0][fSlot] = winnerName;
+      rObj.main.fin[1][fSlot] = los;
+      autoResolveBye(rObj, "main", "fin", 0);
+      autoResolveBye(rObj, "main", "fin", 1);
+    }
+
+    save();
+    if (!silent) render();
+  }
+
+  function setLoserWin(rObj, key, idx, winnerName, silent) {
+    var m = rObj.losers[key][idx];
+    if (!m || !winnerName) return;
+    if (m.winner === winnerName && !silent) {
+      m.winner = null;
+      clearLosersDownstream(rObj, key, idx);
+      save();
+      render();
+      return;
+    }
+    clearLosersDownstream(rObj, key, idx);
+    m.winner = winnerName;
+    m.omt = false;
+
+    if (key === "lq") {
+      var lsIdx = Math.floor(idx / 2);
+      var lsSlot = idx % 2 === 0 ? "p1" : "p2";
+      rObj.losers.ls[lsIdx][lsSlot] = winnerName;
+      autoResolveBye(rObj, "losers", "ls", lsIdx);
+    } else if (key === "ls") {
+      var lfSlot = idx === 0 ? "p1" : "p2";
+      var los = matchLoser(m);
+      rObj.losers.lf[0][lfSlot] = winnerName;
+      autoResolveBye(rObj, "losers", "lf", 0);
+      if (rObj.losers.lf[1]) {
+        rObj.losers.lf[1][lfSlot] = los;
+        autoResolveBye(rObj, "losers", "lf", 1);
+      }
+    }
+
+    save();
+    if (!silent) render();
+  }
+
+  function getActivePilots(rObj) {
+    var count = Math.max(4, Math.min(16, Number(rObj.pilotCount) || 16));
+    var out = [];
+    for (var i = 0; i < count; i++) {
+      var nm = (rObj.pilots[i] && rObj.pilots[i].name || "").trim();
+      out.push(nm || ("Pilote " + (i + 1)));
+    }
+    return out;
+  }
+
+  function launchDraw() {
+    var rObj = curRound();
+    var list = getActivePilots(rObj);
+    var shuffled = shuffle(list);
+    var slots = Array(16).fill(BYE);
+    var byeCount = 0;
+
+    var fresh = freshRound();
+    fresh.pilotCount = rObj.pilotCount;
+    fresh.pilots = rObj.pilots;
+    fresh.stageFilter = rObj.stageFilter;
+
+    if (shuffled.length === 8) {
+      fresh.draw = shuffled.slice(0, 8).concat(Array(8).fill(null));
+      for (var t8i = 0; t8i < 4; t8i++) {
+        fresh.main.t8[t8i].p1 = shuffled[t8i * 2] || null;
+        fresh.main.t8[t8i].p2 = shuffled[t8i * 2 + 1] || null;
+        fresh.main.t8[t8i].winner = null;
+        fresh.main.t8[t8i].omt = false;
+        fresh.main.t8[t8i].byeRun = false;
+      }
+      state.rounds[state.roundKey] = fresh;
+      save();
+      render();
+      toast("8 pilotes : placement direct en Top 8 !");
+      return;
+    }
+
+    if (shuffled.length < 8) {
+      var padded8 = shuffled.slice();
+      while (padded8.length < 8) padded8.push(BYE);
+      fresh.draw = padded8.concat(Array(8).fill(null));
+      for (var s8 = 0; s8 < 4; s8++) {
+        var pa = padded8[s8 * 2];
+        var pb = padded8[s8 * 2 + 1];
+        fresh.main.t8[s8].p1 = pa;
+        fresh.main.t8[s8].p2 = pb;
+        fresh.main.t8[s8].byeRun = (pa === BYE && pb !== BYE) || (pb === BYE && pa !== BYE);
+      }
+      state.rounds[state.roundKey] = fresh;
+      var actShort = curRound();
+      for (var z = 0; z < 4; z++) autoResolveBye(actShort, "main", "t8", z);
+      save();
+      render();
+      toast("Tirage Top 8 effectué (" + shuffled.length + " pilotes)");
+      return;
+    }
+
+    if (shuffled.length === 12) {
+      byeCount = 4;
+      var byes = shuffled.slice(0, 4);
+      var rest12 = shuffled.slice(4, 12);
+      for (var b = 0; b < 4; b++) {
+        slots[b * 2] = byes[b];
+        slots[b * 2 + 1] = BYE;
+      }
+      for (var c = 0; c < 8; c++) {
+        slots[8 + c] = rest12[c];
+      }
+    } else {
+      byeCount = Math.max(0, Math.min(4, 16 - shuffled.length));
+      var bList = shuffled.slice(0, byeCount);
+      var rList = shuffled.slice(byeCount);
+      for (var i = 0; i < byeCount; i++) {
+        slots[i * 2] = bList[i];
+        slots[i * 2 + 1] = BYE;
+      }
+      var ptr = 0;
+      for (var m = byeCount; m < 8; m++) {
+        slots[m * 2] = rList[ptr++] || BYE;
+        slots[m * 2 + 1] = rList[ptr++] || BYE;
+      }
+    }
+
+    fresh.draw = slots;
+
+    for (var mIdx = 0; mIdx < 8; mIdx++) {
+      var a = slots[mIdx * 2];
+      var b = slots[mIdx * 2 + 1];
+      fresh.main.t16[mIdx].p1 = a;
+      fresh.main.t16[mIdx].p2 = b;
+      fresh.main.t16[mIdx].byeRun = (a === BYE && b !== BYE) || (b === BYE && a !== BYE);
+    }
+
+    state.rounds[state.roundKey] = fresh;
+    var active = curRound();
+    for (var k = 0; k < 8; k++) {
+      autoResolveBye(active, "main", "t16", k);
+    }
+    save();
+    render();
+    toast(byeCount > 0 ? ("Tirage effectué (" + byeCount + " bye runs)") : "Tirage effectué");
+  }
+
+  function computeRoundRanking(rObj) {
+    var startCount = Math.max(4, Math.min(16, Number(rObj.pilotCount) || 16));
+    var lf56 = rObj.losers.lf[0];
+    var lf78 = rObj.losers.lf[1];
+
+    var p1 = cleanDriver(rObj.main.fin[0] && rObj.main.fin[0].winner);
+    var p2 = cleanDriver(matchLoser(rObj.main.fin[0]));
+    var p3 = cleanDriver(rObj.main.fin[1] && rObj.main.fin[1].winner);
+    var p4 = cleanDriver(matchLoser(rObj.main.fin[1]));
+
+    var sfLos0 = cleanDriver(matchLoser(rObj.main.t4[0]));
+    var sfLos1 = cleanDriver(matchLoser(rObj.main.t4[1]));
+    if (!p3 && sfLos0) p3 = sfLos0;
+    if (!p4 && sfLos1 && sfLos1 !== p3) p4 = sfLos1;
+    else if (!p4 && sfLos0 && sfLos0 !== p3) p4 = sfLos0;
+
+    var lqWin0 = cleanDriver(rObj.losers.lq[0] && rObj.losers.lq[0].winner);
+    var lqWin1 = cleanDriver(rObj.losers.lq[1] && rObj.losers.lq[1].winner);
+    var lqWin2 = cleanDriver(rObj.losers.lq[2] && rObj.losers.lq[2].winner);
+    var lqWin3 = cleanDriver(rObj.losers.lq[3] && rObj.losers.lq[3].winner);
+
+    var lsWin0 = cleanDriver(rObj.losers.ls[0] && rObj.losers.ls[0].winner);
+    var lsWin1 = cleanDriver(rObj.losers.ls[1] && rObj.losers.ls[1].winner);
+    var lfWin  = cleanDriver(lf56 && lf56.winner);
+    var lfLos  = cleanDriver(matchLoser(lf56));
+    var lf78Win = cleanDriver(lf78 && lf78.winner);
+    var lf78Los = cleanDriver(matchLoser(lf78));
+
+    var lsLos0 = cleanDriver(matchLoser(rObj.losers.ls[0]));
+    var lsLos1 = cleanDriver(matchLoser(rObj.losers.ls[1]));
+
+    var p5 = lfWin;
+    var p6 = lfLos;
+    var p7 = lf78Win || lsLos0;
+    var p8 = lf78Los || (lsLos1 && lsLos1 !== p7 ? lsLos1 : (lsLos0 && lsLos0 !== p7 ? lsLos0 : null));
+
+    var t8Los = [];
+    for (var i = 0; i < 4; i++) t8Los.push(cleanDriver(matchLoser(rObj.main.t8[i])));
+
+    var lqLos = [];
+    for (var j = 0; j < 4; j++) lqLos.push(cleanDriver(matchLoser(rObj.losers.lq[j])));
+
+    var t16Los = [];
+    for (var t16i = 0; t16i < 8; t16i++) {
+      var l16d = cleanDriver(matchLoser(rObj.main.t16[t16i]));
+      if (l16d) t16Los.push(l16d);
+    }
+
+    var losersBracketEliminated = [];
+    [lqLos[0], lqLos[1], lqLos[2], lqLos[3], lsLos0, lsLos1, lfLos, lf78Los].forEach(function(d) {
+      if (d && losersBracketEliminated.indexOf(d) === -1) {
+        losersBracketEliminated.push(d);
+      }
+    });
+
+    var losersOrdered = [p5, p6, p7, p8];
+
+    losersBracketEliminated.forEach(function(d) {
+      if (d && losersOrdered.indexOf(d) === -1) {
+        losersOrdered.push(d);
+      }
+    });
+
+    t8Los.concat(t16Los).forEach(function(d) {
+      if (d && losersOrdered.indexOf(d) === -1) {
+        losersOrdered.push(d);
+      }
+    });
+
+    var ordered = [p1, p2, p3, p4];
+    var used = {};
+    ordered.forEach(function(n) { if (n) used[n] = true; });
+
+    losersOrdered.forEach(function(n) {
+      if (n && !used[n] && ordered.length < startCount) {
+        ordered.push(n);
+        used[n] = true;
+      }
+    });
+
+    var hasAnyResult = Boolean(p1 || p2 || p3 || p4 || lfWin || lfLos || lf78Win || lf78Los || lsWin0 || lsWin1 || lsLos0 || lsLos1 || lqWin0 || lqWin1 || lqWin2 || lqWin3);
+    ["t16", "t8", "t4", "fin"].forEach(function(k) {
+      (rObj.main[k] || []).forEach(function(m) {
+        if (m && m.winner && m.winner !== BYE) hasAnyResult = true;
+      });
+    });
+
+    if (hasAnyResult) {
+      getActivePilots(rObj).forEach(function(nm) {
+        if (!used[nm] && ordered.length < startCount) {
+          ordered.push(nm);
+          used[nm] = true;
+        }
+      });
+    }
+
+    while (ordered.length < startCount) ordered.push(null);
+    return ordered;
+  }
+
+  function renderCountButtons() {
+    var rObj = curRound();
+    var grid = document.getElementById("countGrid");
+    grid.innerHTML = "";
+    for (var n = 4; n <= 16; n++) {
+      (function(num) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "count-btn" + (rObj.pilotCount === num ? " active" : "");
+        btn.textContent = String(num);
+        btn.addEventListener("click", function() {
+          rObj.pilotCount = num;
+          save();
+          render();
+        });
+        grid.appendChild(btn);
+      })(n);
+    }
+
+    var pill = document.getElementById("byeStatusPill");
+    var sumText = document.getElementById("modeSummaryText");
+    if (rObj.pilotCount === 16) {
+      pill.textContent = "0 BYE • Complet";
+      sumText.textContent = "16 pilotes : 8 battles Top 16, battles perdants T16/T8 et classement complet du 1er au 16e.";
+    } else if (rObj.pilotCount === 12) {
+      pill.textContent = "4 BYE • Top 12";
+      sumText.textContent = "12 pilotes : 4 bye runs + battles perdants classant du 5e au 12e.";
+    } else {
+      var byes = Math.max(0, Math.min(4, 16 - rObj.pilotCount));
+      pill.textContent = byes + " BYE • " + rObj.pilotCount + " pilotes";
+      if (rObj.pilotCount === 8) {
+        sumText.textContent = "8 pilotes : placement direct en Top 8 (4 battles), demi-finales Top 4, finale et classement 1er au 8e.";
+      } else {
+        sumText.textContent = rObj.pilotCount + " pilotes : podium Top 16 et battle perdants classant jusqu'au " + rObj.pilotCount + "e.";
+      }
+    }
+  }
+
+  function renderPilotSlots() {
+    var rObj = curRound();
+    var list = document.getElementById("pilotsSlotsList");
+    list.innerHTML = "";
+    var filled = 0;
+
+    var activeCount = Math.max(4, Math.min(16, Number(rObj.pilotCount) || 16));
+    for (var i = 0; i < activeCount; i++) {
+      var item = rObj.pilots[i] || { name: "", car: "" };
+      if (item.name.trim()) filled++;
+
+      var row = document.createElement("div");
+      row.className = "pilot-slot";
+
+      var num = document.createElement("div");
+      num.className = "slot-num";
+      num.textContent = "#" + (i + 1);
+
+      var inputs = document.createElement("div");
+      inputs.className = "slot-inputs";
+
+      var inpName = document.createElement("input");
+      inpName.type = "text";
+      inpName.className = "slot-input";
+      inpName.placeholder = "Nom / Pseudo Pilote " + (i + 1);
+      inpName.value = item.name;
+      (function(idx, el) {
+        el.addEventListener("input", function() {
+          rObj.pilots[idx].name = el.value;
+          save();
+          updateEngagedCounter();
+        });
+      })(i, inpName);
+
+      var inpCar = document.createElement("input");
+      inpCar.type = "text";
+      inpCar.className = "slot-input sub";
+      inpCar.placeholder = "Voiture / N° (optionnel)";
+      inpCar.value = item.car;
+      (function(idx, el) {
+        el.addEventListener("input", function() {
+          rObj.pilots[idx].car = el.value;
+          save();
+        });
+      })(i, inpCar);
+
+      inputs.appendChild(inpName);
+      inputs.appendChild(inpCar);
+      row.appendChild(num);
+      row.appendChild(inputs);
+      list.appendChild(row);
+    }
+
+    updateEngagedCounter(filled);
+  }
+
+  function updateEngagedCounter(filledCount) {
+    var rObj = curRound();
+    var c = typeof filledCount === "number" ? filledCount : 0;
+    if (typeof filledCount !== "number") {
+      for (var i = 0; i < rObj.pilotCount; i++) {
+        if ((rObj.pilots[i] && rObj.pilots[i].name || "").trim()) c++;
+      }
+    }
+    document.getElementById("engagedCounter").textContent = c + " / " + rObj.pilotCount;
+  }
+
+  function buildMatchElement(rObj, side, key, idx, label) {
+    var m = rObj[side][key][idx];
+    var card = document.createElement("div");
+    card.className = "match-card" + (m.omt ? " omt" : "");
+
+    var head = document.createElement("div");
+    head.className = "match-head";
+
+    var spanLbl = document.createElement("span");
+    spanLbl.textContent = label + (m.byeRun ? " • BYE RUN" : "");
+
+    var omtBtn = document.createElement("button");
+    omtBtn.type = "button";
+    omtBtn.className = "omt-chip" + (m.omt ? " active" : "");
+    omtBtn.textContent = m.omt ? "OMT ⚡" : "OMT";
+    omtBtn.addEventListener("click", function() {
+      m.omt = !m.omt;
+      save();
+      render();
+    });
+
+    head.appendChild(spanLbl);
+    head.appendChild(omtBtn);
+    card.appendChild(head);
+
+    [m.p1, m.p2].forEach(function(pilot) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      var ready = Boolean(m.p1 && m.p2 && pilot && pilot !== BYE && m.p1 !== BYE && m.p2 !== BYE);
+      var isWin = Boolean(m.winner && pilot && m.winner === pilot && pilot !== BYE);
+      btn.className = "pick-btn" + (isWin ? " win" : "");
+      btn.disabled = !ready;
+
+      var txt = document.createElement("span");
+      txt.textContent = pilot || "En attente";
+      btn.appendChild(txt);
+
+      if (m.byeRun && isWin) {
+        var bTag = document.createElement("span");
+        bTag.className = "tag-bye";
+        bTag.textContent = "BYE";
+        btn.appendChild(bTag);
+      } else if (isWin) {
+        var wTag = document.createElement("span");
+        wTag.className = "tag-win";
+        wTag.textContent = "WIN";
+        btn.appendChild(wTag);
+      }
+
+      btn.addEventListener("click", function() {
+        if (!ready) return;
+        if (side === "main") setMainWin(rObj, key, idx, pilot, false);
+        else setLoserWin(rObj, key, idx, pilot, false);
+      });
+
+      card.appendChild(btn);
+    });
+
+    return card;
+  }
+
+  function renderWinnersBanner(rObj) {
+    var ranked = computeRoundRanking(rObj);
+    document.getElementById("winTop1").textContent = "1er : " + (ranked[0] || "—");
+    document.getElementById("winTop2").textContent = "2e : " + (ranked[1] || "—");
+    document.getElementById("winTop3").textContent = "3e : " + (ranked[2] || "—");
+
+    document.getElementById("winLoser1").textContent = "5e (Finale 5e/6e) : " + (ranked[4] || "—");
+    document.getElementById("winLoser2").textContent = "6e (Finale 5e/6e) : " + (ranked[5] || "—");
+    document.getElementById("winLoser3").textContent = "7e / 8e (Finale 7e/8e) : " + (ranked[6] || "—") + (ranked[7] ? " / " + ranked[7] : "");
+  }
+
+  function renderBrackets() {
+    var rObj = curRound();
+    renderWinnersBanner(rObj);
+
+    var mainWrap = document.getElementById("mainBracketList");
+    mainWrap.innerHTML = "";
+
+    var stages = [
+      { key: "t16", title: "TOP 16", count: 8 },
+      { key: "t8",  title: "TOP 8", count: 4 },
+      { key: "t4",  title: "TOP 4", count: 2 },
+      { key: "fin", title: "FINALE TOP 16", count: 2 }
+    ];
+
+    document.querySelectorAll("#mainStageBar .stage-chip").forEach(function(ch) {
+      ch.classList.toggle("active", ch.getAttribute("data-stage") === rObj.stageFilter);
+    });
+
+    stages.forEach(function(st) {
+      if (rObj.stageFilter !== "all" && rObj.stageFilter !== st.key) return;
+      var block = document.createElement("div");
+      block.className = "card";
+      var h = document.createElement("div");
+      h.className = "card-heading";
+      h.style.marginBottom = "10px";
+      h.textContent = st.title;
+      block.appendChild(h);
+
+      for (var i = 0; i < st.count; i++) {
+        var title = "Battle #" + (i + 1);
+        if (st.key === "fin") title = i === 0 ? "🏆 Grande Finale (1er / 2e)" : "🥉 Petite Finale (3e / 4e)";
+        block.appendChild(buildMatchElement(rObj, "main", st.key, i, title));
+      }
+      mainWrap.appendChild(block);
+    });
+
+    var maxRank = Math.max(4, Math.min(16, Number(rObj.pilotCount) || 16));
+    document.getElementById("losersT16Summary").textContent =
+      "Perdants du Top 16 et Top 8 réunis en battles perdants pour le classement du 5e au " + maxRank + "e.";
+
+    var l16 = document.getElementById("losersT16List");
+    l16.innerHTML = "";
+    for (var q = 0; q < 4; q++) {
+      l16.appendChild(buildMatchElement(rObj, "losers", "lq", q, "Battle Perdants T16 #" + (q + 1)));
+    }
+
+    document.getElementById("losersT8Summary").textContent =
+      "Demi-finales TOP 4 : les gagnants s'affrontent en Finale 5e / 6e place et les perdants en Finale 7e / 8e place.";
+
+    var l8 = document.getElementById("losersT8List");
+    l8.innerHTML = "";
+
+    var top4Head = document.createElement("div");
+    top4Head.className = "card-heading";
+    top4Head.style.margin = "4px 0 8px 0";
+    top4Head.textContent = "🏁 DEMI-FINALES TOP 4";
+    l8.appendChild(top4Head);
+
+    for (var s = 0; s < 2; s++) {
+      l8.appendChild(buildMatchElement(rObj, "losers", "ls", s, "Demi-Finale TOP 4 #" + (s + 1) + " (Gagnant → 5e/6e • Perdant → 7e/8e)"));
+    }
+
+    var finHead = document.createElement("div");
+    finHead.className = "card-heading";
+    finHead.style.margin = "14px 0 8px 0";
+    finHead.textContent = "🏆 FINALES DE CLASSEMENT (5e → 8e)";
+    l8.appendChild(finHead);
+
+    l8.appendChild(buildMatchElement(rObj, "losers", "lf", 0, "🔥 Finale 5e / 6e place"));
+    l8.appendChild(buildMatchElement(rObj, "losers", "lf", 1, "⚡ Finale 7e / 8e place"));
+
+    var ranked = computeRoundRanking(rObj);
+    if (ranked.length > 4) {
+      var subBlock = document.createElement("div");
+      subBlock.style.marginTop = "12px";
+      var subTitle = document.createElement("div");
+      subTitle.className = "card-heading";
+      subTitle.style.marginBottom = "8px";
+      subTitle.textContent = "📋 CLASSEMENT PERDANTS (5e → " + ranked.length + "e)";
+      subBlock.appendChild(subTitle);
+
+      for (var pos = 4; pos < ranked.length; pos++) {
+        var rRow = document.createElement("div");
+        rRow.className = "rank-row";
+        rRow.innerHTML =
+          '<span class="rank-pos">#' + (pos + 1) + '</span>' +
+          '<span class="rank-name">' + (ranked[pos] || "—") + '</span>' +
+          '<span class="rank-pts">' + (state.points[pos] || 0) + ' pts</span>';
+        subBlock.appendChild(rRow);
+      }
+      l8.appendChild(subBlock);
+    }
+  }
+
+  function renderRankings() {
+    var isChamp = state.roundKey === "champ";
+    document.getElementById("roundRankingCard").style.display = isChamp ? "none" : "block";
+    document.getElementById("generalStandingsCard").style.display = isChamp ? "block" : "none";
+
+    if (!isChamp) {
+      var rObj = curRound();
+      var rIdx = ROUNDS.indexOf(state.roundKey) + 1;
+      var ranked = computeRoundRanking(rObj);
+      document.getElementById("roundRankingTitle").textContent = "📊 CLASSEMENT — ROUND " + rIdx + " (" + ranked.length + " pilotes)";
+      document.getElementById("championPill").textContent = ranked[0] ? ("1er : " + ranked[0]) : "Champion : —";
+
+      var list = document.getElementById("roundRankingList");
+      list.innerHTML = "";
+      ranked.forEach(function(nm, idx) {
+        var zone = idx < 4 ? "Top 4" : ("Perdants #" + (idx - 3));
+        var row = document.createElement("div");
+        row.className = "rank-row";
+        row.innerHTML =
+          '<span class="rank-pos">#' + (idx + 1) + '</span>' +
+          '<span class="rank-name">' + (nm || "—") + ' <span class="rank-sub">(' + zone + ')</span></span>' +
+          '<span class="rank-pts">' + (state.points[idx] || 0) + ' pts</span>';
+        list.appendChild(row);
+      });
+    } else {
+      var ptsGrid = document.getElementById("ptsConfigGrid");
+      ptsGrid.innerHTML = "";
+      for (var p = 0; p < 16; p++) {
+        (function(pos) {
+          var box = document.createElement("div");
+          box.className = "pts-box";
+          var lbl = document.createElement("label");
+          lbl.textContent = (pos + 1) + (pos === 0 ? "er" : "e");
+          var inp = document.createElement("input");
+          inp.type = "number";
+          inp.value = state.points[pos];
+          inp.addEventListener("change", function() {
+            state.points[pos] = Number(inp.value) || 0;
+            save();
+            renderGeneralTable();
+          });
+          box.appendChild(lbl);
+          box.appendChild(inp);
+          ptsGrid.appendChild(box);
+        })(p);
+      }
+      renderGeneralTable();
+    }
+  }
+
+  function renderGeneralTable() {
+    var totals = {};
+    ROUNDS.forEach(function(rk) {
+      var ranked = computeRoundRanking(state.rounds[rk]);
+      ranked.forEach(function(nm, idx) {
+        if (!nm) return;
+        totals[nm] = (totals[nm] || 0) + (Number(state.points[idx]) || 0);
+      });
+    });
+
+    var arr = Object.keys(totals).map(function(k) { return { name: k, pts: totals[k] }; });
+    arr.sort(function(a, b) { return b.pts - a.pts || a.name.localeCompare(b.name); });
+
+    var wrap = document.getElementById("generalStandingsList");
+    wrap.innerHTML = "";
+    if (!arr.length) {
+      wrap.innerHTML = '<div style="color:var(--muted); font-size:0.86rem;">Aucun point enregistré sur les 6 rounds.</div>';
+      return;
+    }
+
+    arr.forEach(function(item, i) {
+      var row = document.createElement("div");
+      row.className = "rank-row";
+      row.innerHTML =
+        '<span class="rank-pos">#' + (i + 1) + '</span>' +
+        '<span class="rank-name">' + item.name + '</span>' +
+        '<span class="rank-pts">' + item.pts + ' pts</span>';
+      wrap.appendChild(row);
+    });
+  }
+
+  function render() {
+    document.querySelectorAll("#roundsStrip .round-pill").forEach(function(btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-round") === state.roundKey);
+    });
+
+    var effectiveTab = (state.roundKey === "champ") ? "classement" : state.activeTab;
+    document.querySelectorAll("#bottomNav .nav-item").forEach(function(btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === effectiveTab);
+    });
+
+    document.getElementById("tabPilotes").style.display = effectiveTab === "pilotes" ? "block" : "none";
+    document.getElementById("tabTop16").style.display = effectiveTab === "top16" ? "block" : "none";
+    document.getElementById("tabPerdantsT16").style.display = effectiveTab === "perdants_t16" ? "block" : "none";
+    document.getElementById("tabPerdantsT8").style.display = effectiveTab === "perdants_t8" ? "block" : "none";
+    document.getElementById("tabClassement").style.display = effectiveTab === "classement" ? "block" : "none";
+
+    renderCountButtons();
+    renderPilotSlots();
+    renderBrackets();
+    renderRankings();
+  }
+
+  document.querySelectorAll("#roundsStrip .round-pill").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      state.roundKey = btn.getAttribute("data-round");
+      if (state.roundKey === "champ") state.activeTab = "classement";
+      save();
+      render();
+    });
+  });
+
+  document.querySelectorAll("#bottomNav .nav-item").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var t = btn.getAttribute("data-tab");
+      if (state.roundKey === "champ" && t !== "classement") state.roundKey = "r1";
+      state.activeTab = t;
+      save();
+      render();
+    });
+  });
+
+  document.querySelectorAll("#mainStageBar .stage-chip").forEach(function(ch) {
+    ch.addEventListener("click", function() {
+      curRound().stageFilter = ch.getAttribute("data-stage");
+      save();
+      renderBrackets();
+    });
+  });
+
+  document.getElementById("btnLaunchDraw").addEventListener("click", launchDraw);
+
+  document.getElementById("btnDemoPilots").addEventListener("click", function() {
+    var rObj = curRound();
+    var demoCars = ["S15 #12", "E46 #07", "GT86 #88", "RX7 #23", "350Z #44", "S14 #91", "BRZ #19", "Chaser #03", "Skyline #55", "Supra #77", "MX5 #14", "E92 #66", "S13 #29", "370Z #81", "GS300 #33", "Silvia #09"];
+    var nDemo = Math.max(4, Math.min(16, Number(rObj.pilotCount) || 16));
+    for (var i = 0; i < nDemo; i++) {
+      rObj.pilots[i] = { name: "Pilote " + (i + 1), car: demoCars[i % demoCars.length] };
+    }
+    save();
+    render();
+    toast("Pilotes démo chargés");
+  });
+
+  document.getElementById("btnResetPilots").addEventListener("click", function() {
+    var rk = ROUNDS.indexOf(state.roundKey) !== -1 ? state.roundKey : "r1";
+    state.rounds[rk] = freshRound();
+    save();
+    render();
+    toast("Round et résultats réinitialisés");
+  });
+
+  document.getElementById("btnResetPts").addEventListener("click", function() {
+    state.points = DEFAULT_PTS.slice();
+    save();
+    renderRankings();
+    toast("Barème réinitialisé");
+  });
+
+  document.getElementById("btnCopySummary").addEventListener("click", function() {
+    var rObj = curRound();
+    var lines = ["=== " + state.roundKey.toUpperCase() + " ==="];
+    computeRoundRanking(rObj).forEach(function(nm, i) {
+      lines.push((i + 1) + (i === 0 ? "er" : "e") + " : " + (nm || "—"));
+    });
+    var txt = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function() { toast("Classement copié"); });
+    }
+  });
+
+  document.getElementById("btnDownloadSelf").addEventListener("click", function() {
+    var html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "Drift_Battle_Top16_PWA.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast("Fichier HTML téléchargé");
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
